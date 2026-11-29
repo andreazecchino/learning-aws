@@ -1,10 +1,10 @@
 # Learning AWS with Floci
 
-A hands-on, step-by-step journey for learning AWS using the [Floci emulator](https://github.com/floci/floci).
+A hands-on, step-by-step journey for learning AWS using the Floci emulator.
 
 ## Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) with Docker Compose support
+- Docker with Docker Compose support
 - A terminal with `bash`-compatible syntax
 - `curl` for the presigned URL exercise
 
