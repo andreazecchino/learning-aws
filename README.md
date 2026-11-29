@@ -41,4 +41,3 @@ The script creates demo IAM resources and S3 objects in Floci. At the end, it as
 - These lessons use the local Floci emulator, not a real AWS account. Do not use the example credentials with AWS.
 - Lesson 01 runs the AWS CLI in Docker and connects it to the `floci-network` Compose network.
 - Lesson 01 generates policy, role, and sample files in its own directory while running.
-- Stop Floci from `00-installation` with `docker compose down`.
