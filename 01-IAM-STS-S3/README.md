@@ -6,7 +6,7 @@ This lesson demonstrates AWS identity management and S3 operations using the Flo
 
 - Docker and Docker Compose
 - The Floci emulator running
-- Bash
+- Bash-compatible terminal
 - `curl`
 - AWS CLI environment variables and network settings from [lesson 00](../00-installation/README.md)
 

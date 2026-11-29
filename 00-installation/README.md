@@ -2,8 +2,7 @@
 
 ## Prerequisites
 
-- Docker Desktop or Docker Engine
-- Docker Compose
+- Docker and Docker Compose
 - Bash-compatible terminal
 - AWS CLI variables from `env.sh`
 
