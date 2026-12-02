@@ -31,10 +31,11 @@ delete_all() {
 log() { printf '\n==> %s\n' "$*"; }
 
 # 1. Identity
+# --no-cli-auto-prompt is used to clean the output before assign the result to env var
 log "Current Identity"
 aws sts get-caller-identity
 ACCOUNT_ID="$(
-  aws --no-cli-pager --no-cli-auto-prompt sts get-caller-identity --query Account --output text | tr -cd '0-9'
+  aws --no-cli-auto-prompt sts get-caller-identity --query Account --output text | tr -cd '0-9'
 )"
 
 # 2. IAM utente and policy
@@ -92,9 +93,10 @@ aws iam attach-role-policy --role-name "$ROLE_NAME" --policy-arn "$POLICY_ARN"
 aws iam list-attached-role-policies --role-name "$ROLE_NAME"
 
 # 4. STS assume-role
+# --no-cli-auto-prompt is used to clean the output before assign the result to env var
 log "STS: get temporary credentials"
 ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/${ROLE_NAME}"
-CREDS="$(aws --no-cli-pager --no-cli-auto-prompt sts assume-role \
+CREDS="$(aws --no-cli-auto-prompt sts assume-role \
   --role-arn "$ROLE_ARN" \
   --role-session-name learning-session \
   --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
@@ -141,7 +143,7 @@ echo "Source file content: $(cat "$HERE/original.txt")"
 
 # 7. S3: Presigned URL
 log "S3: presigned URL with expire time"
-URL="$(aws s3 presign "s3://demo-bucket/hello.txt" --expires-in 5 | sed s"/floci/localhost/")"
+URL="$(aws s3 presign "s3://$BUCKET/hello.txt" --expires-in 5 | sed s"/floci/localhost/")"
 echo "URL: $URL"
 echo "Download: $(curl -fsS "$URL")"
 sleep 7
@@ -179,6 +181,7 @@ if [[ "$choice" == "y" || "$choice" == "Y" ]]; then
   if aws s3api head-bucket --bucket "$BUCKET" >/dev/null 2>&1; then
     log "Deleting bucket $BUCKET and its own objects"
     delete_all "$BUCKET" Versions
+    delete_all "$BUCKET" DeleteMarkers
     aws s3 rm "s3://$BUCKET" --recursive >/dev/null 2>&1 || true
     aws s3api delete-bucket --bucket "$BUCKET"
   else
