@@ -116,7 +116,7 @@ Preview the deletion without changing S3:
 uv run s3_tools.py delete-older-than demo-bucket 30 --dry-run
 ```
 
-The script deletes objects in batches of up to 1,000 keys.
+The script deletes objects in batches of up to 1000 keys.
 
 ## What I Learned
 
