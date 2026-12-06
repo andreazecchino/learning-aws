@@ -14,8 +14,9 @@ aws() {
     -e AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION \
     -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
     -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
+    -e AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-''} \
     --network floci-network \
-    -q -v $(pwd):/aws amazon/aws-cli:$AWS_DOCKER_CLI_VERSION "$@"
+    -q -v $HERE:/aws amazon/aws-cli:$AWS_DOCKER_CLI_VERSION "$@"
 }
 
 delete_all() {
@@ -31,14 +32,13 @@ delete_all() {
 log() { printf '\n==> %s\n' "$*"; }
 
 # 1. Identity
-# --no-cli-auto-prompt is used to clean the output before assign the result to env var
 log "Current Identity"
 aws sts get-caller-identity
 ACCOUNT_ID="$(
   aws --no-cli-auto-prompt sts get-caller-identity --query Account --output text | tr -cd '0-9'
-)"
+)" # --no-cli-auto-prompt is used to clean the output before assign the result to env var
 
-# 2. IAM utente and policy
+# 2. IAM user and policy
 log "Creating IAM user"
 aws iam get-user --user-name "$USER_NAME" ||
   aws iam create-user --user-name "$USER_NAME"
@@ -65,7 +65,7 @@ POLICY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/${POLICY_NAME}"
 aws iam get-policy --policy-arn "$POLICY_ARN" ||
   aws iam create-policy \
     --policy-name "$POLICY_NAME" \
-    --policy-document "file:///aws/policy.json"
+    --policy-document "file:///aws/policy.json" # the json file is inside the container
 log "Attaching policy to user"
 aws iam attach-user-policy --user-name "$USER_NAME" --policy-arn "$POLICY_ARN"
 aws iam list-attached-user-policies --user-name "$USER_NAME"
@@ -87,20 +87,19 @@ EOF
 aws iam get-role --role-name "$ROLE_NAME" ||
   aws iam create-role \
     --role-name "$ROLE_NAME" \
-    --assume-role-policy-document "file:///aws/role.json"
+    --assume-role-policy-document "file:///aws/role.json" # the json file is inside the container
 log "Attaching policy to role"
 aws iam attach-role-policy --role-name "$ROLE_NAME" --policy-arn "$POLICY_ARN"
 aws iam list-attached-role-policies --role-name "$ROLE_NAME"
 
 # 4. STS assume-role
-# --no-cli-auto-prompt is used to clean the output before assign the result to env var
 log "STS: get temporary credentials"
 ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/${ROLE_NAME}"
 CREDS="$(aws --no-cli-auto-prompt sts assume-role \
   --role-arn "$ROLE_ARN" \
   --role-session-name learning-session \
   --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
-  --output text)"
+  --output text)" # --no-cli-auto-prompt is used to clean the output before assign the result to env var
 read -r TMP_KEY TMP_SECRET TMP_TOKEN <<<"$CREDS"
 AWS_ACCESS_KEY_ID="$TMP_KEY" \
   AWS_SECRET_ACCESS_KEY="$TMP_SECRET" \
@@ -111,11 +110,11 @@ AWS_ACCESS_KEY_ID="$TMP_KEY" \
 log "S3: bucket, upload and sync"
 aws s3 ls "s3://$BUCKET/" || aws s3 mb "s3://$BUCKET"
 echo "Hello Floci" >"$HERE/hello.txt"
-aws s3 cp "/aws/hello.txt" "s3://$BUCKET/hello.txt"
+aws s3 cp "/aws/hello.txt" "s3://$BUCKET/hello.txt" # the text file is inside the container
 mkdir -p "$HERE/site"
 echo '<h1>demo</h1>' >"$HERE/site/index.html"
 echo 'body { margin: 0; }' >"$HERE/site/style.css"
-aws s3 sync "/aws/site" "s3://$BUCKET/site/"
+aws s3 sync "/aws/site" "s3://$BUCKET/site/" # the site folder is inside the container
 aws s3 ls "s3://$BUCKET/" --recursive
 
 # 6. S3: Versioning
@@ -138,7 +137,7 @@ OLDEST="$(aws s3api list-object-versions \
   --query 'Versions[-1].VersionId' --output text)"
 aws s3api get-object \
   --bucket "$BUCKET" --key versioned.txt \
-  --version-id "$OLDEST" "/aws/original.txt"
+  --version-id "$OLDEST" "/aws/original.txt" # the text file is inside the container
 echo "Source file content: $(cat "$HERE/original.txt")"
 
 # 7. S3: Presigned URL
@@ -170,7 +169,7 @@ cat >"$HERE/lifecycle.json" <<EOF
 EOF
 aws s3api put-bucket-lifecycle-configuration \
   --bucket "$BUCKET" \
-  --lifecycle-configuration "file:///aws/lifecycle.json"
+  --lifecycle-configuration "file:///aws/lifecycle.json" # the json file is inside the container
 aws s3api get-bucket-lifecycle-configuration --bucket "$BUCKET"
 
 # 9. Cleanup
