@@ -13,7 +13,8 @@ A hands-on, step-by-step journey for learning AWS using the Floci emulator.
 | # | Lesson | What you will learn |
 |---|--------|---------------------|
 | 00 | [Installation](00-installation/README.md) | Start Floci with Docker Compose, configure the AWS CLI container, and verify S3, SQS, and DynamoDB requests |
-| 01 | [IAM, STS, and S3](01-IAM-STS-S3/iam-sts-s3.sh) | Create IAM users, policies, and roles; assume a role with STS; and practice S3 uploads, sync, versioning, presigned URLs, and lifecycle configuration |
+| 01 | [IAM, STS, and S3](01-IAM-STS-S3/README.md) | Create IAM users, policies, and roles; assume a role with STS; and practice S3 uploads, sync, versioning, presigned URLs, and lifecycle configuration |
+| 02 | [Python and Boto3](02-boto3/README.md) | Use Boto3 to create S3 buckets, list objects, upload and download files, and delete old objects in batches |
 
 ## Quick start
 

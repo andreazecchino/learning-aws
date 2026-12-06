@@ -1,4 +1,4 @@
-# 02 — Boto3 and Amazon S3
+# Python, Boto3, and S3
 
 This lesson demonstrates how to use **Boto3**, the AWS SDK for Python, to manage Amazon S3 resources through Floci emulator.
 
