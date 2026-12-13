@@ -4,13 +4,8 @@ variable "region" {
   default     = "eu-south-1"
 }
 
-variable "access_key" {
-  description = "AWS access key ID"
-  type        = string
-}
-
-variable "secret_key" {
-  description = "AWS secret access key ID"
+variable "account" {
+  description = "AWS account"
   type        = string
 }
 
