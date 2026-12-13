@@ -11,6 +11,7 @@ services:
       - floci-data:/app/data
     environment:
       FLOCI_HOSTNAME: floci
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: true
     networks:
       - floci
 

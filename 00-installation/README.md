@@ -25,9 +25,9 @@ Load the local emulator settings:
 source env.sh
 ```
 
-This sets the Floci endpoint, default region, test credentials, CLI container version, and a temporary `aws` alias.
+This sets the Floci endpoint, default region, test credentials, AWS CLI container version.
 
-Check the AWS CLI:
+For AWS CLI, you can use the original CLI or the container one. If you use the container one, put the `aws.cli.sh` script into `~/.local/bin` folder and set execution permission, then check the AWS CLI:
 
 ```bash
 aws --version
