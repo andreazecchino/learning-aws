@@ -8,22 +8,11 @@ ROLE_NAME="${ROLE_NAME:-app-role}"
 POLICY_NAME="${POLICY_NAME:-read-demo}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-aws() {
-  docker run --rm -i \
-    -e AWS_ENDPOINT_URL=$AWS_ENDPOINT_URL \
-    -e AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION \
-    -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
-    -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
-    -e AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-''} \
-    --network floci-network \
-    -q -v $HERE:/aws amazon/aws-cli:$AWS_DOCKER_CLI_VERSION "$@"
-}
-
-delete_all() {
+delete_all() { # TODO: try an alternative because this function doesn't work
   local bucket="$1" kind="$2" payload
-  payload="$(aws s3api list-object-versions --bucket "$bucket" \
+  payload="$(aws --no-cli-pager --no-cli-auto-prompt s3api list-object-versions --bucket "$bucket" \
     --query "{Objects: ${kind}[].{Key: Key, VersionId: VersionId}}" \
-    --output json 2>/dev/null || true)"
+    --output json >/dev/null | tr -d '\r')"
   if grep -q '"Key"' <<<"$payload"; then
     aws s3api delete-objects --bucket "$bucket" --delete "$payload" >/dev/null
   fi
@@ -34,9 +23,10 @@ log() { printf '\n==> %s\n' "$*"; }
 # 1. Identity
 log "Current Identity"
 aws sts get-caller-identity
+# '--no-cli-paher' and '--no-cli-auto-prompt' are used to clean the output before assign the result to env var
 ACCOUNT_ID="$(
-  aws --no-cli-auto-prompt sts get-caller-identity --query Account --output text | tr -cd '0-9'
-)" # --no-cli-auto-prompt is used to clean the output before assign the result to env var
+  aws --no-cli-pager --no-cli-auto-prompt sts get-caller-identity --query Account --output text | tr -cd '0-9'
+)"
 
 # 2. IAM user and policy
 log "Creating IAM user"
@@ -65,7 +55,7 @@ POLICY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/${POLICY_NAME}"
 aws iam get-policy --policy-arn "$POLICY_ARN" ||
   aws iam create-policy \
     --policy-name "$POLICY_NAME" \
-    --policy-document "file:///aws/policy.json" # the json file is inside the container
+    --policy-document "file://policy.json"
 log "Attaching policy to user"
 aws iam attach-user-policy --user-name "$USER_NAME" --policy-arn "$POLICY_ARN"
 aws iam list-attached-user-policies --user-name "$USER_NAME"
@@ -87,7 +77,7 @@ EOF
 aws iam get-role --role-name "$ROLE_NAME" ||
   aws iam create-role \
     --role-name "$ROLE_NAME" \
-    --assume-role-policy-document "file:///aws/role.json" # the json file is inside the container
+    --assume-role-policy-document "file://role.json"
 log "Attaching policy to role"
 aws iam attach-role-policy --role-name "$ROLE_NAME" --policy-arn "$POLICY_ARN"
 aws iam list-attached-role-policies --role-name "$ROLE_NAME"
@@ -95,11 +85,12 @@ aws iam list-attached-role-policies --role-name "$ROLE_NAME"
 # 4. STS assume-role
 log "STS: get temporary credentials"
 ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/${ROLE_NAME}"
-CREDS="$(aws --no-cli-auto-prompt sts assume-role \
+# '--no-cli-paher' and '--no-cli-auto-prompt' are used to clean the output before assign the result to env var
+CREDS="$(aws --no-cli-pager --no-cli-auto-prompt sts assume-role \
   --role-arn "$ROLE_ARN" \
   --role-session-name learning-session \
   --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
-  --output text)" # --no-cli-auto-prompt is used to clean the output before assign the result to env var
+  --output text)"
 read -r TMP_KEY TMP_SECRET TMP_TOKEN <<<"$CREDS"
 AWS_ACCESS_KEY_ID="$TMP_KEY" \
   AWS_SECRET_ACCESS_KEY="$TMP_SECRET" \
@@ -110,11 +101,11 @@ AWS_ACCESS_KEY_ID="$TMP_KEY" \
 log "S3: bucket, upload and sync"
 aws s3 ls "s3://$BUCKET/" || aws s3 mb "s3://$BUCKET"
 echo "Hello Floci" >"$HERE/hello.txt"
-aws s3 cp "/aws/hello.txt" "s3://$BUCKET/hello.txt" # the text file is inside the container
+aws s3 cp "hello.txt" "s3://$BUCKET/hello.txt"
 mkdir -p "$HERE/site"
 echo '<h1>demo</h1>' >"$HERE/site/index.html"
 echo 'body { margin: 0; }' >"$HERE/site/style.css"
-aws s3 sync "/aws/site" "s3://$BUCKET/site/" # the site folder is inside the container
+aws s3 sync "site" "s3://$BUCKET/site/"
 aws s3 ls "s3://$BUCKET/" --recursive
 
 # 6. S3: Versioning
@@ -132,12 +123,13 @@ aws s3api list-object-versions \
   --bucket "$BUCKET" --prefix versioned.txt \
   --query 'Versions[].[VersionId,LastModified,IsLatest]' --output table
 
-OLDEST="$(aws s3api list-object-versions \
+# '--no-cli-paher' and '--no-cli-auto-prompt' are used to clean the output before assign the result to env var
+OLDEST="$(aws --no-cli-pager --no-cli-auto-prompt s3api list-object-versions \
   --bucket "$BUCKET" --prefix versioned.txt \
-  --query 'Versions[-1].VersionId' --output text)"
+  --query 'Versions[-1].VersionId' --output text | tr -cd '0-9\-aA-zZ')"
 aws s3api get-object \
   --bucket "$BUCKET" --key versioned.txt \
-  --version-id "$OLDEST" "/aws/original.txt" # the text file is inside the container
+  --version-id "$OLDEST" "original.txt"
 echo "Source file content: $(cat "$HERE/original.txt")"
 
 # 7. S3: Presigned URL
@@ -169,7 +161,7 @@ cat >"$HERE/lifecycle.json" <<EOF
 EOF
 aws s3api put-bucket-lifecycle-configuration \
   --bucket "$BUCKET" \
-  --lifecycle-configuration "file:///aws/lifecycle.json" # the json file is inside the container
+  --lifecycle-configuration "file://lifecycle.json"
 aws s3api get-bucket-lifecycle-configuration --bucket "$BUCKET"
 
 # 9. Cleanup
@@ -182,7 +174,7 @@ if [[ "$choice" == "y" || "$choice" == "Y" ]]; then
     delete_all "$BUCKET" Versions
     delete_all "$BUCKET" DeleteMarkers
     aws s3 rm "s3://$BUCKET" --recursive >/dev/null 2>&1 || true
-    aws s3api delete-bucket --bucket "$BUCKET"
+    aws s3api delete-bucket --bucket "$BUCKET" || true
   else
     log "Missing bucket $BUCKET"
   fi
