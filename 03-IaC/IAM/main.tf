@@ -79,7 +79,7 @@ resource "aws_iam_role" "terraform_s3_deployer" {
 
 resource "aws_iam_policy" "terraform_s3_scoped" {
   name        = "terraform-s3-scoped-policy"
-  description = "Minimum permission to manage a single bucket"
+  description = "Permission to manage a single bucket"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -88,6 +88,7 @@ resource "aws_iam_policy" "terraform_s3_scoped" {
         Effect = "Allow"
         Action = [
           "s3:CreateBucket",
+          "s3:DeleteBucket",
           "s3:List*",
           "s3:Get*",
           "s3:Put*",
@@ -99,6 +100,7 @@ resource "aws_iam_policy" "terraform_s3_scoped" {
         Action = [
           "s3:Get*",
           "s3:Put*",
+          "s3:DeleteObject*",
           "s3:ListBucketMultipartUploads"
         ]
         Resource = "arn:aws:s3:::${var.bucket_name}/*"
