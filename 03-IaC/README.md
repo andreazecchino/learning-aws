@@ -1,4 +1,4 @@
-# Infrastructure as Code with Terraform and OpenTofu
+# Infrastructure as Code with Terraform or OpenTofu
 
 This lesson uses Terraform or OpenTofu to provision AWS IAM and S3 resources against the local Floci emulator.
 
