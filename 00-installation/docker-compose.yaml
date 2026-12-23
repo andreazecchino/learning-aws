@@ -8,10 +8,13 @@ services:
     ports:
       - "4566:4566"
     volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
       - floci-data:/app/data
     environment:
       FLOCI_HOSTNAME: floci
       FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: true
+      FLOCI_STORAGE_MODE: hybrid
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
     networks:
       - floci
 

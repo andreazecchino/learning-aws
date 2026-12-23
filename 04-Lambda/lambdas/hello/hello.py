@@ -15,6 +15,7 @@ def handler(event: dict[str, Any] | None, context: Any) -> dict[str, Any]:
     """
     params = (event or {}).get("queryStringParameters", {})
     name = params.get("name", "world")
+    print(f"Hello {name} from CloudWatch")
     return {
         "statusCode": 200,
         "headers": {"Content-Type": "application/json"},
