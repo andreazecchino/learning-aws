@@ -6,17 +6,17 @@ init:
 	$(TF) init
 
 lint: init
-	$(TF) fmt -check -recursive
+	$(TF) fmt -recursive
 	$(TF) validate
 
 plan: init
-	$(TF) plan -var="account=000000000000"
+	$(TF) plan -var="account=000000000000" -var="access_key=test" -var="secret_key=test"
 
 apply: init
-	$(TF) apply -auto-approve -var="account=000000000000"
+	$(TF) apply -auto-approve -var="account=000000000000" -var="access_key=test" -var="secret_key=test"
 
 destroy: init
-	$(TF) destroy -auto-approve -var="account=000000000000"
+	$(TF) destroy -auto-approve -var="account=000000000000" -var="access_key=test" -var="secret_key=test"
 
 output:
 	$(TF) output

@@ -9,6 +9,16 @@ variable "account" {
   type        = string
 }
 
+variable "access_key" {
+  description = "AWS access key ID"
+  type        = string
+}
+
+variable "secret_key" {
+  description = "AWS secret access key ID"
+  type        = string
+}
+
 variable "endpoint" {
   description = "Local Floci's endpoint"
   type        = string
